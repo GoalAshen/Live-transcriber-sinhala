@@ -50,20 +50,10 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      # This project explicitly points its debug build type at ./debug.keystore.
-      # Generate the standard Android debug key because it is not included in the ZIP.
-      - name: Create debug signing key
+      - name: Check signing key
         run: |
-          keytool -genkeypair -v \
-            -keystore debug.keystore \
-            -storetype JKS \
-            -storepass android \
-            -keypass android \
-            -alias androiddebugkey \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname 'CN=Android Debug,O=Android,C=US'
+          test -f debug.keystore || { echo "::error::Upload debug.keystore to the repo root"; exit 1; }
+          keytool -list -v -keystore debug.keystore -storepass android | grep SHA
 
       - name: Build APK
         run: ./gradlew --no-daemon --stacktrace assembleDebug
