@@ -21,6 +21,8 @@ jobs:
           java-version: 21
 
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '9.3.1'
 
       # debug.keystore is gitignored, so restore or create it
       - name: Prepare debug keystore
@@ -39,7 +41,7 @@ jobs:
           fi
 
       - name: Build debug APK
-        run: bash ./gradlew :app:assembleDebug --stacktrace
+        run: gradle :app:assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v6
         with:
