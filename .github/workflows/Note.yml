@@ -41,7 +41,7 @@ jobs:
           fi
 
       - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace
+        run: gradle :app:assembleDebug
 
       - uses: actions/upload-artifact@v6
         with:
