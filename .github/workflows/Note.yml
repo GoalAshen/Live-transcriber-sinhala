@@ -24,16 +24,31 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      # debug.keystore is gitignored, so restore or create it
+      - name: Find project
+        run: |
+          find_settings() { find . -name 'settings.gradle*' -print -quit; }
+          if [ -z "$(find_settings)" ]; then
+            for z in *.zip; do
+              [ -f "$z" ] && unzip -oq "$z" -d unzipped
+            done
+          fi
+          FILE="$(find_settings)"
+          if [ -z "$FILE" ]; then
+            echo "::error::No Gradle project in this repo. Files found:"
+            find . -not -path './.git*' | head -50
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
+
       - name: Prepare debug keystore
         env:
           KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
+          cd "$PROJECT_DIR"
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > debug.keystore || rm -f debug.keystore
           fi
           if ! keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey >/dev/null 2>&1; then
-            echo "::warning::No valid keystore found, generating a new one"
             rm -f debug.keystore
             keytool -genkeypair -keystore debug.keystore -storepass android \
               -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
@@ -41,10 +56,10 @@ jobs:
           fi
 
       - name: Build debug APK
-        run: gradle :app:assembleDebug
+        run: gradle -p "$PROJECT_DIR" :app:assembleDebug
 
       - uses: actions/upload-artifact@v6
         with:
           name: LankaNotes-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
